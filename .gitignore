@@ -1,0 +1,16 @@
+Test/
+__pycache__/
+*.pyc
+*.txt
+*.pdf
+*COPY*
+*CSV*
+*INPUT*
+*.csv
+
+# Parked reference solution — never submit
+_reference/
+
+# Obsidian vault: per-device UI state only
+Obsidian/.obsidian/workspace*.json
+Obsidian/.trash/
