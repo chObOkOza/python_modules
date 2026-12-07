@@ -1,56 +1,77 @@
-# P07–P10 — defense preparation
+# Python Modules — defense preparation
 
-Four study guides, one per module. Each contains:
+## Current curriculum (after the module merge)
 
-- what the module is really about, in one table;
-- **per exercise**: files, required signatures, exact expected output, build order, pitfalls;
-- a **defense Q&A** section with the questions actually asked at peer-evaluation;
-- links to the official docs / best tutorial for each concept.
-
-| Module | Guide | Exercises | Your status |
+| Module | Guide | What it covers | Your status |
 |---|---|---|---|
-| M01–M06 | [M01-M06_REFRESHER.md](M01-M06_REFRESHER.md) | recall: OOP, exceptions, collections, files, ABC, imports | done |
-| M07 — DataDeck | [M07/DEFENSE.md](M07/DEFENSE.md) | ex0, ex1, ex2 | **ex0 done**, ex1–ex2 to write |
-| M08 — The Matrix | [M08/DEFENSE.md](M08/DEFENSE.md) | ex0, ex01, ex02 | not started |
-| M09 — Cosmic Data | [M09/DEFENSE.md](M09/DEFENSE.md) | ex0, ex1, ex2 | not started |
-| M10 — FuncMage | [M10/DEFENSE.md](M10/DEFENSE.md) | ex0–ex4 | not started |
+| **P01** | [P01-P04_DEFENSE.md](P01-P04_DEFENSE.md) | OOP: classes, `self`, inheritance, encapsulation, properties | done |
+| **P02** | [P01-P04_DEFENSE.md](P01-P04_DEFENSE.md) | exceptions: handling, raising, custom types, `finally` | done |
+| **P03** | [P01-P04_DEFENSE.md](P01-P04_DEFENSE.md) | collections: list/tuple/dict/set, comprehensions, generators | done |
+| **P04** | [P01-P04_DEFENSE.md](P01-P04_DEFENSE.md) | files: `open`, modes, encoding, `with`, streams | done |
+| **P05bis** | _to write_ | packages, venv, dependencies, `.env`, imports, circular deps | not started |
+| **P06bis** | [M07/DEFENSE.md](M07/DEFENSE.md) (legacy, see mapping) | ABC, abstract factory, capabilities, strategy | ex3 partially done |
+| **P09** | [P09_DEFENSE.md](P09_DEFENSE.md) | Pydantic v2: models, fields, validators, nesting, errors | not started |
+| **P10** (optional) | [M10/DEFENSE.md](M10/DEFENSE.md) | lambda, HOF, closures, `functools`, decorators | not started |
 
-## How to use them
+The four new PDFs (`P05bis`, `P06bis`, `P09`, `P10`) are **merges** of the old modules:
 
-1. Read the **build order** for one exercise, then close the file and write the code.
-2. Run it and compare with the **expected output** in the guide.
-3. Do the **self-check** commands (`flake8`, `mypy`, the one-liners).
-4. Before the defense, read only the **Q&A** section and answer out loud, without looking.
-5. If you can't answer one, go back to that section — that's exactly what they'll ask.
+| New | Old contents |
+|---|---|
+| P05bis | M06 (imports) + M08 (venv / pip / Poetry / dotenv) |
+| P06bis | M05 (ABC, polymorphism) + M07 (factory, capabilities, strategy) |
+| P09 | M09 (Pydantic) — unchanged |
+| P10 | M10 (functional) — optional |
 
-## Environment (needed for M08 and M09)
+## Mapping of the legacy guides
+
+The old guide filenames stay valid, but the exercise numbers changed:
+
+| Old guide / exercise | New location |
+|---|---|
+| M05 ex0–ex2 (DataProcessor, stream, pipeline) | **P06bis ex0–ex2** |
+| M07 ex0 (factory, Fire + Water, `battle.py`) | **P06bis ex3** — only Fire + Transform families now, package is `ex3/`, plus `capacitor.py` |
+| M07 ex1 (capabilities, healing + transform, `capacitor.py`) | **P06bis ex3** — transform only; healing/`DefensiveStrategy` dropped |
+| M07 ex2 (strategy, `tournament.py`) | **P06bis ex4** — `NormalStrategy` + `AggressiveStrategy` only |
+| M08 ex0 + ex01 (venv, loading) | **P05bis ex0** (one exercise, `construct.py` + `loading.py`) |
+| M08 ex02 (dotenv) | **P05bis ex1** (`oracle.py`) |
+| M06 (imports, packages) | **P05bis ex2–ex4** (`alchemy/` package, circular imports) |
+
+Quick recall sheet for the old basics: [M01-M06_REFRESHER.md](M01-M06_REFRESHER.md)
+(P01–P04 are covered there in short form, in [P01-P04_DEFENSE.md](P01-P04_DEFENSE.md) in depth).
+
+## How to use these files
+
+1. Read a section, close it, explain it out loud in your own words.
+2. For the exercise guides: read the **build order**, write the code, compare with the
+   **expected output**.
+3. Before the defense: read only **Q&A**, answer without looking. Everything you can't answer is
+   the list of things to review.
+4. `flake8 . && mypy .` before every submission.
+
+## Environment
 
 ```bash
-cd M07            # or M08 / M09 — one venv per module is fine
 python3 -m venv .venv
 source .venv/bin/activate
-pip install pydantic            # M09
-pip install pandas numpy matplotlib requests   # M08 ex01
-pip install python-dotenv       # M08 ex02
-python3 -m pip install flake8 mypy
+pip install pydantic python-dotenv          # P09 / P05bis
+pip install pandas numpy matplotlib         # P05bis ex0
+pip install flake8 mypy
 ```
 
-Currently missing on this machine: `pandas`, `pydantic`, `python-dotenv` (M08/M09 need them).
+Missing on this machine right now: `pandas`, `pydantic`, `python-dotenv`.
 
 ## What is *not* in these files
 
-No complete solutions. The guides give the spec, the design, the exact strings and the traps —
-you still write the code. That is deliberate: the evaluation is oral and live ("now add a third
-stage", "why is this abstract?"), and code you haven't written you can't defend.
+No complete solutions. The evaluation is oral and live ("now add a third stage", "why is this
+abstract?"), so the guides give the spec, the design, the exact strings and the traps — you
+still write the code.
 
-If you get stuck on one exercise, the fast path is: write what you have, run it, and ask for a
-review of the error — that's 10 minutes instead of an evening.
+If you get stuck: write what you have, run it, and ask for a review of the error.
 
-## Order I'd suggest
+## Suggested order
 
-1. **M07 ex1 + ex2** — you already know the concepts; ~3 h total. Unlocks P07 evaluation.
-2. **M08** — small, concrete, no algorithms; ~3 h. Good confidence builder.
-3. **M09** — pydantic is verbose but mechanical; ~3 h.
-4. **M10** — the most code, but each file is independent; ~4 h.
-
-Total ~13 h, which is a few evenings — not a weekend panic.
+1. **P06bis ex3** — you already have 80% of it from the old ex0. ~1 h to adapt.
+2. **P06bis ex4** — strategy, ~2 h.
+3. **P05bis** — five small exercises, mechanical; ~4 h.
+4. **P09** — Pydantic; ~3 h once the models are clear.
+5. **P10** — optional, the most code but independent files.
