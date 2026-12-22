@@ -854,3 +854,69 @@ warning. Reszta ma być czysta.
 - [ ] `flake8`, `mypy`, `mypy --strict` — czyste lub tylko celowy warning
       z ex0;
 - [ ] umiesz wyjaśnić ABC vs Protocol, fabrykę, capability i strategy.
+
+---
+
+## 13. Pytania z niebieskich ramek PDF-a
+
+### 1. „How does polymorphism allow the DataStream to handle different data types in the stream without knowing their specific implementations? What are the benefits of this design approach?”
+
+**Odpowiedź:** `DataStream` trzyma `list[DataProcessor]` i dla każdego
+elementu woła `validate`, a potem `ingest` na pierwszym procesorze, który
+zwrócił `True`. Nie sprawdza `isinstance(proc, NumericProcessor)` ani
+konkretnej klasy. Korzyści: nowy procesor nie wymaga zmian w `DataStream`,
+kod jest otwarty na rozszerzenia, testy są prostsze, a logika obsługi danych
+jest w procesorach, nie w strumieniu.
+
+### 2. „DataProcessor is an ABC and ExportPlugin is a Protocol. Both constrain what a class must provide. What is the actual difference, and why does a plugin system want the second one?”
+
+**Odpowiedź:** ABC to dziedziczenie **nominalne**: klasa musi dziedziczyć po
+`DataProcessor` i zaimplementować metody abstrakcyjne; ABC blokuje
+instancjonowanie. `Protocol` to typing **strukturalny**: wystarczy, że klasa
+ma metodę `process_output` o właściwym kształcie; nie musi dziedziczyć.
+Plugin system chce `Protocol`, bo zewnętrzny plugin może być niezależny od
+twego pakietu i nie musi importować `ExportPlugin`. To jest duck typing
+sprawdzany statycznie przez `mypy`; runtime check nie jest wymagany
+(`@runtime_checkable` trzeba by dodać świadomie).
+
+### 3. „A capability is an abstract class deliberately not a Creature. What would break, or become impossible, if you had put transform and revert on the Creature base class instead?”
+
+**Odpowiedź:** gdyby `transform`/`revert` były w `Creature`, **każda**
+encja musiałaby je implementować, także `Flameling`/`Pyrodon`, które nie mają
+tej zdolności. Strategie i fabryki musiałyby się liczyć z metodami, których
+dana encja nie potrzebuje; nie dałoby się odróżnić encji transformującej od
+zwykłej przez `isinstance` i capability. `TransformCapability` jako osobna
+klasa pozwala dziedziczyć ją tylko tym encjom, które naprawdę transformują.
+
+### 4. „The tournament code never checks which family an entity belongs to, yet each one fights differently. Where did that decision move to, and what does that buy you the day a new capability is added?”
+
+**Odpowiedź:** decyzja przeniosła się do `BattleStrategy` (`NormalStrategy`
+vs `AggressiveStrategy`), wybieranej per przeciwnik. Turniej zna tylko
+`CreatureFactory` i `BattleStrategy`, woła `act`; nie zna rodzin. Dodanie
+nowej capability/strategii nie wymaga zmian w turnieju — wystarczy nowa
+klasa strategii i przekazanie jej w tuple; turniej dalej działa przez
+polimorfizm.
+
+---
+
+## 14. Dodatkowe pytania i ewaluacja
+
+- **Dlaczego `DataProcessor()` rzuca `TypeError`?** Bo ma abstrakcyjne
+  `validate`/`ingest`; nie można utworzyć obiektu bez implementacji.
+- **Dlaczego `output` jest FIFO?** `pop(0)` wyjmuje najstarszy element;
+  rank był nadany przy ingekcji, nie przy output.
+- **Co się dzieje z elementem, którego żaden procesor nie akceptuje?**
+  `DataStream` wypisuje `DataStream error - Can't process element...`
+  i idzie dalej.
+- **Dlaczego JSON jest budowany ręcznie?** `json` nie jest na liście
+  dozwolonych importów; PDF wymaga manualnego stringa i formatu
+  `{"item_rank": "value"}` w jednej linii.
+- **Dlaczego `AggressiveStrategy.act` ma sprawdzać `is_valid` i
+  `isinstance`?** `act` ma rzucić wyjątek dla niepoprawnej encji, a
+  `isinstance` zawęża typ dla `mypy --strict`.
+- **Dlaczego turniej nie prewaliduje całej pary?** Bo w `Tournament 1`
+  Shiftling ma najpierw wykonać swoje akcje, a dopiero potem Flameling
+  wywala błąd; prewalidacja pary usunęłaby output Shiftlinga.
+- **Co pokazać na żywo?** Nowy `DataProcessor` i rejestrację, nowy plugin,
+  nową encję/fabrykę, nową strategię bez zmian w turnieju; patrz live taski
+  w sekcji 11.

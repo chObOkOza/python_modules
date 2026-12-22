@@ -499,3 +499,87 @@ Mission must have at least one Commander or Captain
   `ValidationError`.
 - **Czym różni się `mypy` od Pydantic?** `mypy` sprawdza statycznie,
   Pydantic waliduje dane w runtime.
+
+---
+
+# 6. Pytania z niebieskich ramek PDF-a
+
+### 1. „Think About: How does Pydantic’s automatic type conversion work? What happens when you pass a string timestamp to a datetime field?”
+
+**Odpowiedź:** Pydantic przy walidacji próbuje bezpiecznie przekonwertować
+zgodne dane wejściowe na typ pola (`type coercion`). `"6"` → `6`,
+`"8.5"` → `8.5`, a string ISO `"2024-01-15T10:30:00"` → obiekt
+`datetime.datetime`. Jeśli format jest niepoprawny, np. `"wczoraj"`, leci
+`ValidationError`, a nie string zostawiony w polu. W trybie `strict=True`
+konwersja jest wyłączona.
+
+### 2. „Advanced Tip: The @model_validator decorator allows you to validate the entire model after all fields have been validated. Remember to return self at the end of your validator function.”
+
+**Odpowiedź:** `@model_validator(mode="after")` uruchamia się **po**
+walidacji pól, więc w `self` masz już właściwe typy i możesz porównywać
+pola. Reguły zwykle kończą `return self`. Bez tego zwracasz `None` i model
+nie zostaje poprawnie zbudowany. `raise ValueError(...)` w walidatorze jest
+łapany przez Pydantic i zamieniany na `ValidationError` na poziomie modelu
+(`loc` jest pusty), a nie na poziomie konkretnego pola.
+
+### 3. „Think About: How does Pydantic handle validation of nested models? What happens when a CrewMember fails validation within a SpaceMission?”
+
+**Odpowiedź:** pole `crew: list[CrewMember]` jest walidowane
+**rekurencyjnie** — każdy element listy jest osobnym `CrewMember`. Jeśli
+jeden członek ma błąd, cała `SpaceMission` nie powstaje; dostajesz jeden
+`ValidationError` z błędami zebranymi z wszystkich elementów, a `loc`
+wskazuje ścieżkę, np. `("crew", 2, "age")`. Rodzic (misja) też jest
+odrzucany; walidacja nie działa tylko na fragmencie.
+
+---
+
+# 7. Dodatkowe pytania (P09)
+
+- **Pydantic vs dataclass?** Dataclass przechowuje dane; `BaseModel`
+  waliduje, konwertuje, serializuje i daje strukturalne błędy.
+- **Field vs model_validator?** `Field` ogranicza pojedyncze pole;
+  `model_validator` sprawdza reguły między polami.
+- **`mode="before"` vs `"after"`?** `before` dostaje surowe dane i służy do
+  przekształcania; `after` dostaje już zbudowany, typowany model.
+- **Dlaczego `Field(1, le=20)` jest pułapką?** Pierwszy argument to
+  **default**, nie `ge`; do zakresu użyj `Field(ge=1, le=20)`.
+- **Czy `str | None` jest opcjonalne?** Samo `str | None` oznacza „może być
+  `None`”, ale bez `= None` pole nadal jest wymagane. Dopiero
+  `str | None = None` jest opcjonalne.
+- **Po co `model_dump()`?** Zamienia model z powrotem na dict; `model_dump_json()`
+  daje JSON. `model_validate(data)` to walidacja z dictu.
+- **Czym różni się Pydantic v1 od v2?** v1 używa `@validator`/`class Config`,
+  v2 używa `@field_validator`/`@model_validator`/`ConfigDict`.
+- **Czy przypisanie po utworzeniu obiektu jest walidowane?** Domyślnie nie;
+  włączysz to przez `validate_assignment=True`.
+- **Co zwraca `errors()`?** Listę słowników z `loc`, `msg`, `type`, `input`.
+- **Po co `Enum` zamiast `str`?** Zamyka zestaw wartości; literówka daje
+  `ValidationError`, a wartość jest typowana.
+
+---
+
+# 8. Ewaluacja / co pokazać na żywo
+
+```bash
+cd "Python Modules/P09new"
+python3 space_station.py
+python3 alien_contact.py
+python3 space_crew.py
+flake8 space_station.py alien_contact.py space_crew.py
+mypy space_station.py alien_contact.py space_crew.py
+```
+
+Na żywo możesz pokazać:
+
+1. `SpaceStation(crew_size=25)` → `ValidationError`, komunikat
+   `Input should be less than or equal to 20`.
+2. `SpaceStation(last_maintenance="wczoraj")` → błąd konwersji daty.
+3. `AlienContact(contact_type=ContactType.TELEPATHIC, witness_count=1)` →
+   `Telepathic contact requires at least 3 witnesses`.
+4. `SpaceMission` z `CrewMember` o złym wieku → błąd z `loc`
+   `("crew", 0, "age")`.
+5. Dorzuć nowe `Field`, np. `min_length` do `name`, i pokaż, że stary
+   poprawny obiekt przestaje przechodzić.
+6. Zmień kolejność reguł w `model_validator` i pokaż, że zmienia się
+   pierwszy komunikat — to dlatego kolejność ma znaczenie.
+

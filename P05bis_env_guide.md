@@ -371,3 +371,60 @@ Umiej odpowiedzieć:
 5. **Dlaczego `.env` w `.gitignore`?** Bo to lokalne sekrety; `.env.example`
    pokazuje tylko placeholdery. W produkcji sekrety idą z managera sekretów,
    nie z pliku obok kodu.
+
+---
+
+## 7. Pytania z niebieskich ramek PDF-a (ex0/ex1)
+
+### 1. „What does a virtual environment actually isolate, and what does it not isolate? And why would you ever choose Poetry over a plain requirements.txt?”
+
+**Odpowiedź:** venv izoluje **interpreter i `site-packages`** (oraz
+`sys.prefix`). Nie izoluje zmiennych środowiskowych, plików, procesów,
+bibliotek systemowych ani sieci. Poetry wybierasz, gdy chcesz deklarację
+zależności w `pyproject.toml`, resolver i **`poetry.lock`** — czyli
+powtarzalne wersje także zależności pośrednich. `requirements.txt` jest
+prostszy, ale bez pinów/locka może instalować różne wersje w różnym czasie.
+
+### 2. „Why is an environment variable a better place for a secret than a constant in your source code? What is still not safe about it?”
+
+**Odpowiedź:** zmienna środowiskowa nie trafia do repozytorium ani do
+obrazu kodu, można ją zmienić per środowisko i nie jest zapisana w źródle.
+To **nie jest** bezpieczny magazyn: sekret może wyciec do logów, zrzutów
+pamięci, procesów potomnych, `ps`/`/proc`, historii shella, CI albo pliku
+`.env` na dysku. Nie jest szyfrowany. W produkcji używa się secret managera,
+least privilege i rotacji.
+
+---
+
+## 8. Dodatkowe pytania (env)
+
+- **`sys.prefix` vs `sys.base_prefix`?** W venv `prefix` to katalog venv,
+  `base_prefix` to interpreter bazowy; nierówność oznacza venv.
+- **Co daje `site.getsitepackages()[0]`?** Pierwszą ścieżkę pakietów;
+  w venv wskazuje na `lab_env/.../site-packages`.
+- **Dlaczego `load_dotenv` ze ścieżką od `__file__`?** Żeby `.env` był
+  szukany przy skrypcie, niezależnie od katalogu uruchomienia.
+- **Dlaczego `override=False`?** Environment z shella ma wygrywać z `.env`;
+  `override=True` odwróciłby priorytet i złamał wymóg.
+- **Dlaczego `poetry install` po `deactivate`?** Żeby Poetry nie użyło
+  aktywnego `lab_env`, tylko stworzyło własne środowisko.
+- **Dlaczego `mypy ex1/oracle.py` potrzebuje `python-dotenv`?** Bo bez
+  pakietu w środowisku mypy zgłosi brak stubów/importu `dotenv`, mimo że
+  program działa.
+- **Co zrobić, gdy nie ma `.env`?** Użyć defaultów; program nie może się
+  wywalić.
+
+---
+
+## 9. Ewaluacja / co pokazać na żywo
+
+1. Uruchom `python3 ex0/construct.py` przed i po `source lab_env/bin/activate`;
+   pokaż zmianę `sys.prefix`, nazwy venv i `site-packages`.
+2. Pokaż brak `pandas`/`numpy` jako `[MISSING]` i komendy instalacji — bez
+   crasha.
+3. Uruchom `oracle.py` bez `.env`, z `.env` i z `MATRIX_MODE=production`;
+   pokaż, że environment wygrywa.
+4. Pokaż `.gitignore` z `.env` i wyjaśnij, dlaczego `.env.example` nie ma
+   sekretów.
+5. Wyjaśnij, co by się stało, gdybyś ustawił `override=True` w
+   `load_dotenv`.

@@ -886,3 +886,82 @@ pakietów, sprawdź, czy masz `__init__.py` w `alchemy/` i
 - [ ] `flake8 ex0 ex1 alchemy elements.py ft_*.py`, `mypy ...`,
       `mypy --strict ...` — czyste lub tylko celowe błędy opisane w PDF;
 - [ ] umiesz wyjaśnić każdy import i każdy błąd.
+
+---
+
+## 13. Pytania z niebieskich ramek PDF-a
+
+### 1. „What does a virtual environment actually isolate, and what does it not isolate? And why would you ever choose Poetry over a plain requirements.txt?”
+
+**Odpowiedź:** venv izoluje interpreter i `site-packages`; nie izoluje
+zmiennych środowiskowych, plików, procesów, bibliotek systemowych ani
+sieci. Poetry wybierasz dla deklaracji zależności, resolvera i locka
+(`poetry.lock`), który daje powtarzalne wersje; `requirements.txt` jest
+prostszy, ale bez pinów/locka mniej powtarzalny.
+
+### 2. „Why is an environment variable a better place for a secret than a constant in your source code? What is still not safe about it?”
+
+**Odpowiedź:** nie trafia do repo ani obrazu, można zmieniać per
+środowisko. Nie jest bezpiecznym magazynem: może wyciec przez logi, child
+processes, `/proc`, zrzuty pamięci, CI, historię shella albo `.env` na
+dysku. W produkcji używa się secret managera, least privilege i rotacji.
+
+### 3. „alchemy/elements.py defines create_earth, yet ft_alembic_1.py cannot reach it through import alchemy. Nothing was hidden, nothing was made private. So what exactly did __init__.py change?”
+
+**Odpowiedź:** `__init__.py` przy imporcie pakietu wykonał
+`from .elements import create_air` i związał `create_air` w przestrzeni nazw
+`alchemy`. Nie ukrył ani nie sprywatyzował `create_earth`; funkcja nadal
+jest w `alchemy.elements`. Zmienił tylko **publiczny interfejs top-level
+pakietu**: `alchemy.create_air` istnieje, `alchemy.create_earth` nie.
+
+### 4. „When should an alchemist use an absolute pathway, and when a relative one?”
+
+**Odpowiedź:** absolute (`from elements import ...`, `import alchemy.elements`)
+startuje od top-level nazwy w `sys.path`; używaj go do bibliotek, stdlib,
+rootowych modułów, skryptów wejściowych i importów między pakietami.
+Relative (`from .elements import ...`, `from ..potions import ...`) startuje
+od bieżącego pakietu; nadaje się do wnętrza pakietu, nie wyjdzie ponad
+top-level i jest odporny na zmianę nazwy pakietu. PEP 8 ogólnie preferuje
+absolute; relative to narzędzie, nie obowiązek.
+
+### 5. „Both grimoires describe two files that need each other. Why does only one of them explode?”
+
+**Odpowiedź:** light ma import `light_spellbook` **wewnątrz funkcji**
+(lazy import), więc przy imporcie modułów nie ma cyklu; gdy funkcja jest
+wywoływana, oba moduły są już gotowe. Dark ma importy na górze: drugi moduł
+widzi pierwszy jako częściowo zainicjalizowany i brakuje mu nazwy →
+`ImportError`. Różnica to **moment importu**, nie nazwy plików.
+
+---
+
+## 14. Dodatkowe pytania (importy i cykle)
+
+- **Dlaczego `import elements` wewnątrz `alchemy` daje rootowy plik?**
+  Bo absolute szuka top-level `elements` w `sys.path`; `alchemy/elements.py`
+  to `alchemy.elements`, nie `elements`.
+- **Dlaczego `from alchemy import create_earth` nie działa?** Bo
+  `__init__.py` nie związał tej nazwy w `alchemy`; `create_earth` jest w
+  podmodule.
+- **Czy `__all__` ukrywa `create_earth`?** Nie; `__all__` wpływa na
+  `from alchemy import *`, nie na `alchemy.elements.create_earth`.
+- **Dlaczego `from alchemy import elements` to nie root?** To import
+  podmodułu `alchemy.elements`, nie rootowego `elements.py`.
+- **Co się stanie, gdy dodasz `create_earth` do `__init__.py`?**
+  `alchemy.create_earth()` zacznie działać, ale zmienisz interfejs pakietu;
+  w ex2 celowo tak nie robisz.
+- **Dlaczego `ft_alembic_1.py` nie może złapać wyjątku?** PDF pozwala go
+  złapać, ale przykład pokazuje uncaught `AttributeError`; jeśli łapiesz,
+  output zmienia się i trzeba to uzasadnić.
+
+---
+
+## 15. Ewaluacja / co pokazać na żywo
+
+1. `construct.py` przed i po `source lab_env/bin/activate`.
+2. `loading.py` z brakującym `pandas`/`numpy` — komunikat, nie crash.
+3. `oracle.py` bez `.env`, z `.env` i z `MATRIX_MODE=production`.
+4. `import alchemy` → `create_air` działa, `create_earth` nie; potem
+   `alchemy.elements.create_earth()` działa.
+5. Dodaj/usuń `create_air` w `__init__.py` i pokaż `AttributeError`.
+6. `ft_transmutation_0.py` — absolute root + relative package.
+7. Light grimoire działa; dark wybucha `ImportError` z powodu cyklu.
