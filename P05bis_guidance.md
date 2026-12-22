@@ -509,10 +509,18 @@ print("Accessing the alchemy module using 'import alchemy'")
 print(f"Testing create_air: {alchemy.create_air()}")
 print("Now show that not all functions can be reached")
 print("This will raise an exception!")
-print(f"Testing the hidden create_earth: {alchemy.create_earth()}")
+print("Testing the hidden create_earth: ", end="")
+print(f"{alchemy.create_earth()}")
 ```
 
-Ostatnia linia ma rzucić `AttributeError`. `mypy` zgłosi błąd
+Pierwszy z dwóch ostatnich printów nie dodaje `\n`, więc prefiks
+`Testing the hidden create_earth: ` zostaje w buforze i traceback pojawia
+się po nim w tej samej linii — dokładnie jak w PDF-ie. Gdybyś napisał
+`print(f"Testing the hidden create_earth: {alchemy.create_earth()}")`,
+Python najpierw wywołałby `create_earth()` (bo argument f-stringa jest
+obliczany przed `print`), a prefiks w ogóle by się nie wypisał.
+
+Ostatnie wywołanie ma rzucić `AttributeError`. `mypy` zgłosi błąd
 `attr-defined` — to jest oczekiwane. Nie „naprawiaj” tego przez dodanie
 `create_earth` do `__init__.py`.
 
