@@ -214,7 +214,9 @@ Each entry:
 
 - `loc` is the **path**; nested models produce tuples like `("crew", 2, "age")`.
 - `msg` is the human sentence; the subject's expected output (`Input should be less than or
-  equal to 20`) is exactly `errors()[0]["msg"]`.
+  equal to 20`) is exactly `errors()[0]["msg"]`. For a `ValueError` raised in
+  `@model_validator`, Pydantic 2.x may prefix it with `Value error, `; strip that prefix
+  (or read `errors()[0]["ctx"]["error"]`) to print the bare sentence from the PDF.
 - **All** errors are collected, not just the first — that's the difference from hand-written
   sequential `if`s.
 - `str(error)` prints the nice summary; use it when the exercise says "show the validation error".
@@ -271,7 +273,7 @@ Input should be less than or equal to 20
 ```
 
 Build order: model → valid instance → print fields with the exact labels → invalid instance in
-`try/except` → print `error.errors()[0]["msg"]`.
+`try/except` → print `error.errors()[0]["msg"].removeprefix("Value error, ")`.
 
 ### ex1 — `alien_contact.py`
 
@@ -322,7 +324,8 @@ Note the `experienced * 2 < len(...)` trick: avoids float division and off-by-on
 - `bool` coercion: `"true"`, `"yes"`, `1` accepted; `"maybe"` rejected.
 - `float` field fed `"8.5"` → accepted (parsed); `int` field fed `8.7` → rejected (would lose data).
 - Catching `Exception` around the constructor and printing `str(error.args)` — use
-  `error.errors()[0]["msg"]` for the bare message.
+  `error.errors()[0]["msg"]` for the message, and strip the `Value error, ` prefix for
+  `@model_validator` errors (`...["msg"].removeprefix("Value error, ")`).
 - Nested error location: you printed the model-level message but the actual failure is at
   `("crew", 2, "age")` — read `loc`.
 
