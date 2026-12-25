@@ -28,13 +28,18 @@ Three consequences worth saying out loud at the defense:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install "pydantic>=2,<3"
+pip install "pydantic>=2,<3" flake8 mypy
 python3 -c "import pydantic; print(pydantic.VERSION)"   # must start with 2.
 ```
 
 The subject explicitly requires **Pydantic 2.x installed with pip**, inside a virtual
 environment, with `flake8` and `mypy` clean. v1 syntax (`@validator`, `class Config`) is
 deprecated and will be flagged at the defense.
+
+**Mypy note:** the snippets below use `Model(... last_maintenance="...")`. Plain
+`mypy` without the Pydantic plugin reports `arg-type` for string-to-`datetime`
+constructor arguments. Use `Model.model_validate({...})` (as `P09_guidance.md` now
+does) for a clean plain `mypy`, or add `plugins = pydantic.mypy` to `mypy.ini`.
 
 ## 1. The mental model
 
@@ -172,7 +177,9 @@ Rules of the game:
 
 - `mode="after"` → every field is already validated and typed, so comparisons are safe.
 - `mode="before"` → you receive the raw dict; use it only to reshape input.
-- **Return `self`.** Forgetting it makes the model `None` and the failure appears far away.
+- **Return `self`.** Behaviour depends on the API: in Pydantic 2.14 a constructor
+  (`Model(...)`) warns and still returns the model, while `model_validate({...})` returns
+  `None`; never rely on either — always return `self`.
 - Raise `ValueError` (or `PydanticCustomError`) — Pydantic converts it into a `ValidationError`
   entry attached to the model, not to a field.
 - Don't mutate `self` in a validator — validators can run more than once.
@@ -316,7 +323,8 @@ Note the `experienced * 2 < len(...)` trick: avoids float division and off-by-on
   Use `@field_validator` / `@model_validator`, `model_validate`, `model_dump`.
 - `Field(1, le=20)` → default 1 (see above).
 - `Optional[str]` without `= None` → required field that accepts `None`.
-- `@model_validator` without `return self` → model silently becomes `None`.
+- `@model_validator` without `return self` → warning with `Model(...)`, but `None` with
+  `model_validate({...})`; always return `self`.
 - Comparing an enum to a string: `self.rank == "captain"` works for `str` enums but compare with
   the member (`Rank.CAPTAIN`) — clearer and typo-proof.
 - Mutable default `crew: list = []` → shared list; use `Field(default_factory=list)`.

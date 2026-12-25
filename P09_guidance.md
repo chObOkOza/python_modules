@@ -4,14 +4,19 @@ Ten plik jest skrótem do **czytania i przepisywania**. Głębsze tło, pytania
 na obronę i pułapki są w `P09_DEFENSE.md` (w katalogu `M2/Python_Modules`);
 wymagania pochodzą z `P09.pdf`.
 
-Projekt ma **3 pliki**:
+Projekt ma **3 pliki** w osobnych katalogach (PDF v3.0):
 
 ```text
-P09new/
-|-- space_station.py
-|-- alien_contact.py
-`-- space_crew.py
+P09/
+|-- ex0/
+|   `-- space_station.py
+|-- ex1/
+|   `-- alien_contact.py
+`-- ex2/
+    `-- space_crew.py
 ```
+
+Venv zrób w `P09/.venv` i uruchamiaj komendy z `P09/`.
 
 Pydantic jest zainstalowany **w venv**, w wersji **2.x**:
 
@@ -24,6 +29,14 @@ python3 -c "import pydantic; print(pydantic.VERSION)"
 
 Musi wypisać `2.x.x`. Nie używaj Pydantic 1.x ani starych dekoratorów
 `@validator` / `class Config` — w Pydantic v2 są przestarzałe.
+
+> **Mypy i `model_validate`:** w kodzie poniżej buduję modele przez
+> `Model.model_validate({...})`, bo dane wejściowe to dict/JSON. Dzięki
+> temu `last_maintenance="..."` jest stringiem w danych wejściowych, a
+> Pydantic konwertuje go na `datetime`. Plain `mypy` (bez pluginu) jest
+> wtedy czysty. Jeśli wolisz konstruktor `Model(...)`, przy stringach dat
+> plain `mypy` zgłosi `arg-type`; dodaj wtedy `mypy.ini` z
+> `plugins = pydantic.mypy` albo `# type: ignore[arg-type]`.
 
 ## 0. Model mentalny
 
@@ -88,27 +101,27 @@ def show_station(station: SpaceStation) -> None:
 def main() -> None:
     print("Space Station Data Validation")
     print("=" * 40)
-    station = SpaceStation(
-        station_id="ISS001",
-        name="International Space Station",
-        crew_size=6,
-        power_level=85.5,
-        oxygen_level=92.3,
-        last_maintenance="2024-01-15T10:30:00",
-    )
+    station = SpaceStation.model_validate({
+        "station_id": "ISS001",
+        "name": "International Space Station",
+        "crew_size": 6,
+        "power_level": 85.5,
+        "oxygen_level": 92.3,
+        "last_maintenance": "2024-01-15T10:30:00",
+    })
     print("Valid station created:")
     show_station(station)
     print("=" * 40)
     print("Expected validation error:")
     try:
-        SpaceStation(
-            station_id="ISS001",
-            name="International Space Station",
-            crew_size=25,
-            power_level=85.5,
-            oxygen_level=92.3,
-            last_maintenance="2024-01-15T10:30:00",
-        )
+        SpaceStation.model_validate({
+            "station_id": "ISS001",
+            "name": "International Space Station",
+            "crew_size": 25,
+            "power_level": 85.5,
+            "oxygen_level": 92.3,
+            "last_maintenance": "2024-01-15T10:30:00",
+        })
     except ValidationError as error:
         print(error.errors()[0]["msg"].removeprefix("Value error, "))
 
@@ -207,31 +220,31 @@ def show_contact(contact: AlienContact) -> None:
 def main() -> None:
     print("Alien Contact Log Validation")
     print("=" * 38)
-    contact = AlienContact(
-        contact_id="AC_2024_001",
-        timestamp="2024-01-15T12:00:00",
-        location="Area 51, Nevada",
-        contact_type=ContactType.RADIO,
-        signal_strength=8.5,
-        duration_minutes=45,
-        witness_count=5,
-        message_received="Greetings from Zeta Reticuli",
-    )
+    contact = AlienContact.model_validate({
+        "contact_id": "AC_2024_001",
+        "timestamp": "2024-01-15T12:00:00",
+        "location": "Area 51, Nevada",
+        "contact_type": ContactType.RADIO,
+        "signal_strength": 8.5,
+        "duration_minutes": 45,
+        "witness_count": 5,
+        "message_received": "Greetings from Zeta Reticuli",
+    })
     print("Valid contact report:")
     show_contact(contact)
     print("=" * 38)
     print("Expected validation error:")
     try:
-        AlienContact(
-            contact_id="AC_2024_002",
-            timestamp="2024-01-16T12:00:00",
-            location="Roswell, New Mexico",
-            contact_type=ContactType.TELEPATHIC,
-            signal_strength=5.0,
-            duration_minutes=30,
-            witness_count=1,
-            message_received="Heard in my head",
-        )
+        AlienContact.model_validate({
+            "contact_id": "AC_2024_002",
+            "timestamp": "2024-01-16T12:00:00",
+            "location": "Roswell, New Mexico",
+            "contact_type": ContactType.TELEPATHIC,
+            "signal_strength": 5.0,
+            "duration_minutes": 30,
+            "witness_count": 1,
+            "message_received": "Heard in my head",
+        })
     except ValidationError as error:
         print(error.errors()[0]["msg"].removeprefix("Value error, "))
 
@@ -252,7 +265,10 @@ if __name__ == "__main__":
   3. `telepathic` wymaga co najmniej 3 świadków,
   4. `signal_strength > 7.0` wymaga `message_received`.
 - Kolejność ma znaczenie: **pierwsza złamana reguła** daje komunikat.
-- `return self` jest obowiązkowe. Bez tego model staje się `None`.
+- `return self` jest obowiązkowe. W Pydantic 2.14 przy konstruktorze
+  `Model(...)` brak `return self` daje warning i model wraca, ale przy
+  `model_validate({...})` zwraca `None` bez ostrzeżenia. Nie polegaj na
+  żadnym z tych zachowań — zawsze zwracaj `self`.
 - `witness_count=1` przy `TELEPATHIC` daje:
   `Telepathic contact requires at least 3 witnesses`.
 
@@ -359,14 +375,14 @@ def show_mission(mission: SpaceMission) -> None:
 def main() -> None:
     print("Space Mission Crew Validation")
     print("=" * 41)
-    mission = SpaceMission(
-        mission_id="M2024_MARS",
-        mission_name="Mars Colony Establishment",
-        destination="Mars",
-        launch_date="2024-01-15T10:00:00",
-        duration_days=900,
-        budget_millions=2500.0,
-        crew=[
+    mission = SpaceMission.model_validate({
+        "mission_id": "M2024_MARS",
+        "mission_name": "Mars Colony Establishment",
+        "destination": "Mars",
+        "launch_date": "2024-01-15T10:00:00",
+        "duration_days": 900,
+        "budget_millions": 2500.0,
+        "crew": [
             CrewMember(
                 member_id="CM001",
                 name="Sarah Connor",
@@ -392,20 +408,20 @@ def main() -> None:
                 years_experience=3,
             ),
         ],
-    )
+    })
     print("Valid mission created:")
     show_mission(mission)
     print("=" * 41)
     print("Expected validation error:")
     try:
-        SpaceMission(
-            mission_id="M2024_MARS",
-            mission_name="Bad Crew Mission",
-            destination="Mars",
-            launch_date="2024-01-15T10:00:00",
-            duration_days=100,
-            budget_millions=100.0,
-            crew=[
+        SpaceMission.model_validate({
+            "mission_id": "M2024_MARS",
+            "mission_name": "Bad Crew Mission",
+            "destination": "Mars",
+            "launch_date": "2024-01-15T10:00:00",
+            "duration_days": 100,
+            "budget_millions": 100.0,
+            "crew": [
                 CrewMember(
                     member_id="CM004",
                     name="Bob Pilot",
@@ -415,7 +431,7 @@ def main() -> None:
                     years_experience=2,
                 ),
             ],
-        )
+        })
     except ValidationError as error:
         print(error.errors()[0]["msg"].removeprefix("Value error, "))
 
@@ -517,8 +533,9 @@ konwersja jest wyłączona.
 
 **Odpowiedź:** `@model_validator(mode="after")` uruchamia się **po**
 walidacji pól, więc w `self` masz już właściwe typy i możesz porównywać
-pola. Reguły zwykle kończą `return self`. Bez tego zwracasz `None` i model
-nie zostaje poprawnie zbudowany. `raise ValueError(...)` w walidatorze jest
+pola. Reguły zwykle kończą `return self`. Bez tego Pydantic przy
+`Model(...)` ostrzega, a przy `model_validate({...})` zwraca `None` —
+zawsze zwracaj `self`. `raise ValueError(...)` w walidatorze jest
 łapany przez Pydantic i zamieniany na `ValidationError` na poziomie modelu
 (`loc` jest pusty), a nie na poziomie konkretnego pola.
 
@@ -561,12 +578,12 @@ odrzucany; walidacja nie działa tylko na fragmencie.
 # 8. Ewaluacja / co pokazać na żywo
 
 ```bash
-cd "Python Modules/P09new"
-python3 space_station.py
-python3 alien_contact.py
-python3 space_crew.py
-flake8 space_station.py alien_contact.py space_crew.py
-mypy space_station.py alien_contact.py space_crew.py
+cd ~/Documents/42Warsaw/M2/PythonEnd/P09
+python3 ex0/space_station.py
+python3 ex1/alien_contact.py
+python3 ex2/space_crew.py
+flake8 ex0/space_station.py ex1/alien_contact.py ex2/space_crew.py
+mypy ex0/space_station.py ex1/alien_contact.py ex2/space_crew.py
 ```
 
 Na żywo możesz pokazać:

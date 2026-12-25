@@ -9,8 +9,8 @@
 | **P03** | [P01-P04_DEFENSE.md](P01-P04_DEFENSE.md) | collections: list/tuple/dict/set, comprehensions, generators | done |
 | **P04** | [P01-P04_DEFENSE.md](P01-P04_DEFENSE.md) | files: `open`, modes, encoding, `with`, streams | done |
 | **P05bis** | _to write_ | packages, venv, dependencies, `.env`, imports, circular deps | not started |
-| **P06bis** | [M07/DEFENSE.md](M07/DEFENSE.md) (legacy, see mapping) | ABC, abstract factory, capabilities, strategy | ex3 partially done |
-| **P09** | [P09_DEFENSE.md](P09_DEFENSE.md) | Pydantic v2: models, fields, validators, nesting, errors | not started |
+| **P06bis** | [P06bis_DEFENSE.md](P06bis_DEFENSE.md) | ABC, abstract factory, capabilities, strategy | done (code) |
+| **P09** | [P09_guidance.md](P09_guidance.md) + [P09_DEFENSE.md](P09_DEFENSE.md) | Pydantic v2: models, fields, validators, nesting, errors | done (code) |
 | **P10** (optional) | [M10/DEFENSE.md](M10/DEFENSE.md) | lambda, HOF, closures, `functools`, decorators | not started |
 
 The four new PDFs (`P05bis`, `P06bis`, `P09`, `P10`) are **merges** of the old modules:

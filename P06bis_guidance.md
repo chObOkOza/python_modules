@@ -1,5 +1,9 @@
 # P06bis — Code Nexus: kompletny przewodnik po projekcie
 
+> **Notatki do obrony:** [P06bis_DEFENSE.md](P06bis_DEFENSE.md) — pełne
+> odpowiedzi na pytania z niebieskich ramek, rozszerzone Q&A i live taski
+> oparte na kodzie z `PythonEnd/P06bis`.
+
 ## Streszczenie projektu (przeczytaj najpierw)
 
 **Code Nexus** to projekt o architekturze abstrakcyjnej w Pythonie. Uczysz się
